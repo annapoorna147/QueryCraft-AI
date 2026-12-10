@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.database import router as database_router
+
 app = FastAPI(
     title="QueryCraft AI",
     description="AI-powered Natural Language to SQL Platform",
@@ -14,6 +16,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(database_router, prefix="/api")
 
 
 @app.get("/")
