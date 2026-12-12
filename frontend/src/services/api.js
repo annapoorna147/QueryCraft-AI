@@ -7,4 +7,22 @@ const api = axios.create({
   },
 });
 
+export const generateSQL = async (question, databaseType) => {
+  const response = await api.post("/api/sql/generate", {
+    question,
+    database_type: databaseType,
+  });
+
+  return response.data;
+};
+
+export const executeSQL = async (sql, databaseType) => {
+  const response = await api.post("/api/sql/execute", {
+    sql,
+    database_type: databaseType,
+  });
+
+  return response.data;
+};
+
 export default api;

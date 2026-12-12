@@ -1,122 +1,278 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import Editor from "@monaco-editor/react";
+import {
+  Database,
+  Sparkles,
+  Play,
+  Copy,
+  Check,
+  Code2,
+  Terminal,
+  LoaderCircle,
+  AlertCircle,
+} from "lucide-react";
+
+import { generateSQL } from "./services/api";
+import "./App.css";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [database, setDatabase] = useState("postgresql");
+  const [question, setQuestion] = useState("");
+  const [generatedSQL, setGeneratedSQL] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const handleGenerate = async () => {
+    if (question.trim().length < 3) {
+      setError("Please enter a meaningful question.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setGeneratedSQL("");
+
+    try {
+      const result = await generateSQL(question, database);
+      setGeneratedSQL(result.generated_sql);
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+          "Unable to generate SQL. Check that the backend is running."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    if (!generatedSQL) return;
+
+    try {
+      await navigator.clipboard.writeText(generatedSQL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError("Unable to copy SQL to clipboard.");
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon">
+            <Database size={22} />
+          </div>
+          <div>
+            <h2>QueryCraft</h2>
+            <span>AI SQL STUDIO</span>
+          </div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="sidebar-section">
+          <p className="section-label">WORKSPACE</p>
+          <div className="nav-item active">
+            <Code2 size={18} />
+            <span>SQL Generator</span>
+          </div>
+          <div className="nav-item">
+            <Database size={18} />
+            <span>Databases</span>
+          </div>
+          <div className="nav-item">
+            <Terminal size={18} />
+            <span>Query History</span>
+          </div>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <div className="sidebar-bottom">
+          <div className="status-dot" />
+          <span>AI Engine Ready</span>
+        </div>
+      </aside>
+
+      <main className="main-content">
+        <header className="topbar">
+          <div>
+            <span className="breadcrumb">Workspace /</span>
+            <strong> SQL Generator</strong>
+          </div>
+          <div className="topbar-right">
+            <span className="online-indicator" />
+            <span>Backend Connected</span>
+          </div>
+        </header>
+
+        <div className="workspace">
+          <section className="welcome-section">
+            <div className="eyebrow">
+              <Sparkles size={14} />
+              INTELLIGENT SQL GENERATION
+            </div>
+
+            <h1>
+              Turn your ideas into
+              <span> SQL queries.</span>
+            </h1>
+
+            <p>
+              Describe what you need in plain English. QueryCraft AI
+              generates database-aware SQL using your schema.
+            </p>
+          </section>
+
+          <section className="query-card">
+            <div className="card-heading">
+              <div>
+                <h3>Build your query</h3>
+                <p>Choose a database and describe your request.</p>
+              </div>
+              <span className="ai-badge">
+                <Sparkles size={13} /> Gemini AI
+              </span>
+            </div>
+
+            <label className="field-label">DATABASE ENGINE</label>
+
+            <div className="database-options">
+              <button
+                type="button"
+                className={`database-option ${
+                  database === "postgresql" ? "selected" : ""
+                }`}
+                onClick={() => setDatabase("postgresql")}
+              >
+                <Database size={19} />
+                <span>PostgreSQL</span>
+                {database === "postgresql" && (
+                  <Check size={16} className="selected-check" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                className={`database-option ${
+                  database === "mysql" ? "selected" : ""
+                }`}
+                onClick={() => setDatabase("mysql")}
+              >
+                <Database size={19} />
+                <span>MySQL</span>
+                {database === "mysql" && (
+                  <Check size={16} className="selected-check" />
+                )}
+              </button>
+            </div>
+
+            <label className="field-label question-label">
+              WHAT DO YOU WANT TO KNOW?
+            </label>
+
+            <textarea
+              className="question-input"
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder="Example: Show the names and salaries of employees earning more than 60000, ordered by highest salary..."
+              rows={4}
+            />
+
+            <div className="query-footer">
+              <span>Natural language input</span>
+
+              <button
+                type="button"
+                className="generate-button"
+                onClick={handleGenerate}
+                disabled={loading || question.trim().length < 3}
+              >
+                {loading ? (
+                  <>
+                    <LoaderCircle size={17} className="spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={17} />
+                    Generate SQL
+                    <Play size={14} />
+                  </>
+                )}
+              </button>
+            </div>
+          </section>
+
+          {error && (
+            <div className="error-message">
+              <AlertCircle size={18} />
+              {error}
+            </div>
+          )}
+
+          <section className="editor-card">
+            <div className="editor-header">
+              <div className="editor-title">
+                <div className="editor-icon">
+                  <Code2 size={17} />
+                </div>
+                <div>
+                  <h3>Generated SQL</h3>
+                  <span>
+                    {generatedSQL
+                      ? `${database.toUpperCase()} · Validated query`
+                      : "Your generated query will appear here"}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="copy-button"
+                onClick={handleCopy}
+                disabled={!generatedSQL}
+              >
+                {copied ? <Check size={15} /> : <Copy size={15} />}
+                {copied ? "Copied" : "Copy SQL"}
+              </button>
+            </div>
+
+            <Editor
+              height="280px"
+              language="sql"
+              theme="vs-dark"
+              value={
+                generatedSQL ||
+                "-- Your AI-generated SQL query will appear here."
+              }
+              options={{
+                readOnly: true,
+                minimap: { enabled: false },
+                fontSize: 14,
+                lineNumbers: "on",
+                scrollBeyondLastLine: false,
+                automaticLayout: true,
+                padding: { top: 18 },
+              }}
+            />
+
+            <div className="editor-footer">
+              <span>
+                <span className="status-dot" />
+                {generatedSQL ? "SQL validated" : "Waiting for generation"}
+              </span>
+              <span>{database.toUpperCase()}</span>
+            </div>
+          </section>
+
+          <footer className="page-footer">
+            <span>QueryCraft AI</span>
+            <span>Built for intelligent database querying.</span>
+          </footer>
+        </div>
+      </main>
+    </div>
+  );
 }
 
-export default App
+export default App;
